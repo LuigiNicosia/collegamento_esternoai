@@ -1,0 +1,6 @@
+backend/config.json
+backend/config.tmp
+.venv-*/
+__pycache__/
+node_modules/
+frontend/.angular/

@@ -1,0 +1,75 @@
+@if (!gateway.key()) {
+  <app-login />
+} @else {
+  <div id="app" [class.drawer]="drawer()">
+    <aside id="sidebar">
+      <button class="primary" type="button" (click)="open(null)">Nuova chat</button>
+      <nav id="chats" aria-label="Conversazioni">
+        @for (chat of chats.list(); track chat.id) {
+          <div class="chat" [class.current]="chat.id === chats.currentId()">
+            <button class="open" type="button" (click)="open(chat.id)">{{ chat.title }}</button>
+            <button class="delete" type="button" [attr.aria-label]="'Elimina ' + chat.title" (click)="remove(chat)">×</button>
+          </div>
+        }
+      </nav>
+      <div id="side-foot">
+        <button type="button" (click)="drawer.set(false); settings.showModal()">Impostazioni</button>
+        <button type="button" (click)="logout()">Esci</button>
+      </div>
+    </aside>
+    <div id="scrim" (click)="drawer.set(false)"></div>
+
+    <section id="main">
+      <header>
+        <button id="menu" type="button" aria-label="Conversazioni" (click)="drawer.set(true)">☰</button>
+        <select #picker aria-label="Modello" (change)="pickModel(picker.value)">
+          @for (group of modelGroups(); track group.id) {
+            <optgroup [label]="group.name">
+              @for (name of group.models; track name) {
+                <option [value]="group.id + ':' + name" [selected]="group.id + ':' + name === model()">{{ name }}</option>
+              }
+            </optgroup>
+          } @empty {
+            <option value="">{{ loading() ? 'Cerco i modelli…' : 'Nessun modello disponibile' }}</option>
+          }
+        </select>
+        <button type="button" aria-label="Aggiorna stato dei motori" title="Aggiorna" [disabled]="loading()" (click)="refresh()">↻</button>
+      </header>
+      <ul id="engines" aria-label="Stato dei motori">
+        @if (problem(); as text) { <li>{{ text }}</li> }
+        @for (engine of engines(); track engine.id) {
+          <li [class.on]="engine.online">{{ engine.name }}{{ engine.error ? ': ' + engine.error : '' }}</li>
+        }
+      </ul>
+
+      <div #scroller id="messages" (scroll)="onScroll()">
+        @for (message of chats.messages(); track $index; let last = $last) {
+          <app-message [message]="message" [last]="last" [live]="last && chats.runningId() === chats.currentId()"
+                       (regenerate)="regenerate()" />
+        } @empty {
+          <div class="empty">
+            <h2>Di cosa parliamo?</h2>
+            <p>Scegli un modello in alto e scrivi. Le risposte arrivano dalla tua IA locale.</p>
+          </div>
+        }
+      </div>
+
+      <form id="composer" (submit)="$event.preventDefault(); chats.runningId() ? chats.stop() : send()">
+        <textarea #input id="input" rows="1" placeholder="Scrivi un messaggio" aria-label="Messaggio"
+                  (input)="resize()" (keydown.enter)="onEnter($event)"></textarea>
+        <button id="send" class="primary" type="submit">{{ chats.runningId() ? 'Ferma' : 'Invia' }}</button>
+      </form>
+    </section>
+  </div>
+}
+
+<dialog #settings>
+  <form (submit)="$event.preventDefault(); chats.saveSettings({ system: system.value, temperature: temperature.value }); settings.close()">
+    <h2>Impostazioni</h2>
+    <label for="system">Istruzioni per il modello</label>
+    <textarea #system id="system" rows="5" placeholder="Es. Rispondi in italiano, in modo conciso." [value]="chats.settings().system"></textarea>
+    <label for="temperature">Temperatura</label>
+    <input #temperature id="temperature" type="number" min="0" max="2" step="0.1" placeholder="Predefinita del motore" [value]="chats.settings().temperature">
+    <button class="primary" type="submit">Salva</button>
+  </form>
+</dialog>
