@@ -10,13 +10,20 @@ telefono / Mac ──Tailscale──> gateway FastAPI (8787) ──┬─> LM St
 
 ## 1. Avvio sul PC di casa (Windows)
 
-1. Avvia almeno un motore:
-   - **LM Studio**: scheda Developer, attiva il server (oppure `lms server start`).
-   - **Strata**: `START-HERE.bat`.
-   - **Unsloth**: apri l'app, carica un modello e crea una chiave in Settings > API.
-2. Doppio clic su `avvia.bat`. Serve Python 3.10+; le librerie si installano da sole la prima volta.
-3. Copia la chiave `sk-casa-…` che appare: viene mostrata **una volta sola**.
-4. Apri <http://127.0.0.1:8787> e incolla la chiave.
+1. Doppio clic su `avvia.bat`. Serve Python 3.10+; le librerie si installano da sole la prima volta.
+2. Copia la chiave `sk-casa-…` che appare: viene mostrata **una volta sola**.
+3. Nella pagina che si apre (<http://127.0.0.1:8787>) incolla la chiave.
+4. Scegli il motore e il modello, poi premi **Carica**.
+
+La scelta compare a ogni apertura, sul PC e sul telefono, e si riapre toccando il nome del modello in alto.
+
+- Il gateway accende da solo LM Studio, Strata e Unsloth, se sono installati sul PC.
+- Prima di caricare toglie dalla memoria il modello precedente, anche se è di un altro motore. Il modello caricato è quindi lo stesso per tutti i dispositivi.
+- Contesto, GPU e altre impostazioni sono quelle salvate nel motore: si cambiano da lì.
+- Chiudendo il gateway si chiudono anche Strata e Unsloth, se li ha accesi lui. LM Studio resta acceso.
+- Se un motore non parte, i dettagli sono in `backend/logs`.
+
+Per non aprire il browser all'avvio metti `"open_browser": false` in `backend/config.json`.
 
 Se un motore richiede una sua API key (Unsloth sempre, gli altri solo se l'hai attivata):
 
@@ -37,6 +44,8 @@ Con [Tailscale](https://tailscale.com/download) non apri porte sul router e solo
 
    La prima volta può chiederti di abilitare HTTPS. Poi mostra un indirizzo tipo `https://nome-pc.xxxx.ts.net`.
 3. Apri quell'indirizzo dal Mac o dal telefono e incolla la chiave.
+
+Questi passaggi si fanno una volta sola. Da lì in poi `avvia.bat` apre Tailscale, lo connette e mostra l'indirizzo da usare. Se Tailscale manca o non si connette, il gateway parte lo stesso e la chat funziona sul PC. Per non aprirlo in automatico metti `"tailscale": false` in `backend/config.json`.
 
 Il PC deve restare acceso e non andare in sospensione. Non usare `tailscale funnel`: renderebbe il gateway raggiungibile da chiunque su internet.
 
@@ -77,6 +86,8 @@ print(risposta.choices[0].message.content)
 | Indirizzo | Cosa fa |
 |---|---|
 | `GET /v1/models` | modelli di tutti i motori accesi |
+| `GET /api/engines` | motori, modelli installati e modelli in memoria |
+| `POST /api/load` | carica un modello: `{"engine": "lmstudio", "model": "…"}`; l'avanzamento è su `GET /api/load` |
 | `POST /v1/chat/completions` | chat OpenAI, anche in streaming |
 | `POST /v1/responses`, `/v1/completions`, `/v1/embeddings` | altre API OpenAI, se il motore le supporta |
 | `POST /v1/messages` | API Anthropic, se il motore la supporta |

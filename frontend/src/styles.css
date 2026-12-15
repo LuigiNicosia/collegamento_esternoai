@@ -47,11 +47,23 @@ app-root, app-message { display: block; }
 #side-foot button { flex: 1; padding: 0 6px; }
 #main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 header { display: flex; gap: 8px; padding: 10px 16px 6px; }
-header select { max-width: 440px; text-overflow: ellipsis; }
+#model { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#problem { margin: 0; padding: 4px 18px; }
 #menu, #scrim { display: none; }
-#engines { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; margin: 0; padding: 0 18px 8px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-#engines li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--off); }
-#engines li.on::before { background: var(--accent); }
+
+/* scelta del modello */
+app-picker { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
+#picker { max-width: 560px; margin: 0 auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
+#picker h2 { margin: 0 0 16px; font-size: 24px; }
+#picker fieldset { margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+#picker legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+#picker p { margin: 12px 0 0; }
+#picker .option { display: flex; gap: 12px; align-items: center; margin: 0 0 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+#picker .option:has(:checked) { border-color: var(--accent); background: var(--raised); }
+#picker .option.off { cursor: default; color: var(--muted); }
+#picker .option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#picker small { display: block; color: var(--muted); font-size: 13px; }
+#picker .actions { display: flex; gap: 8px; margin-top: 16px; }
 
 /* messaggi */
 #messages { flex: 1; overflow-y: auto; padding: 20px 16px; outline: none; }

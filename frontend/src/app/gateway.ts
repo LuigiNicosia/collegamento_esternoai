@@ -7,6 +7,21 @@ export interface Engine {
   online: boolean;
   error: string | null;
   models: string[];
+  /** Risponde, anche se rifiuta la chiave. */
+  reachable: boolean;
+  /** Spento, ma il gateway può accenderlo. */
+  can_start: boolean;
+  catalog: { id: string; name: string }[];
+  /** Modelli in memoria; null se il motore li gestisce da sé. */
+  loaded: string[] | null;
+}
+
+export interface LoadState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  engine: string | null;
+  model: string | null;
+  step: string;
+  error: string | null;
 }
 
 export interface StreamPart {
@@ -38,6 +53,16 @@ export class Gateway {
     return data.engines.sort(
       (a, b) => Number(b.id === data.default_engine) - Number(a.id === data.default_engine),
     );
+  }
+
+  async loadState(): Promise<LoadState> {
+    return (await this.request('/api/load', this.key())).json();
+  }
+
+  /** Con model null accende solo il motore. Risponde subito: seguire con loadState(). */
+  async load(engine: string, model: string | null): Promise<LoadState> {
+    const body = JSON.stringify({ engine, model });
+    return (await this.request('/api/load', this.key(), { method: 'POST', body })).json();
   }
 
   async *chat(body: object, signal: AbortSignal): AsyncGenerator<StreamPart> {

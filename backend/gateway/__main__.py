@@ -3,11 +3,14 @@
 import argparse
 import getpass
 import sys
+import threading
+import webbrowser
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import uvicorn
 
+from . import tailscale
 from .api import create_app
 from .config import Config, ConfigError
 
@@ -27,6 +30,13 @@ def serve(config: Config) -> None:
         print("\n  La tua chiave di accesso (viene mostrata solo adesso, salvala):\n")
         print(f"    {key}\n")
     print(f"  Chat: http://{data['host']}:{data['port']}   (Ctrl+C per fermare)\n", flush=True)
+    if data.get("tailscale", True):
+        tailscale.start(data["port"])
+    if data.get("open_browser", True):
+        url = f"http://127.0.0.1:{data['port']}"
+        timer = threading.Timer(1.5, webbrowser.open, [url])
+        timer.daemon = True
+        timer.start()
     uvicorn.run(create_app(config), host=data["host"], port=data["port"],
                 log_level="info", server_header=False, timeout_graceful_shutdown=3)
 

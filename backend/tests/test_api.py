@@ -118,6 +118,8 @@ class GatewayTest(unittest.TestCase):
         for key in ("", "sbagliata"):
             self.assertEqual(self.call("GET", "/v1/models", key=key)[0], 401)
             self.assertEqual(self.call("GET", "/api/engines", key=key)[0], 401)
+            self.assertEqual(self.call("GET", "/api/load", key=key)[0], 401)
+            self.assertEqual(self.call("POST", "/api/load", {}, key=key)[0], 401)
             for path in ("chat/completions", "completions", "responses", "messages", "embeddings"):
                 self.assertEqual(self.call("POST", "/v1/" + path, {}, key=key)[0], 401)
 

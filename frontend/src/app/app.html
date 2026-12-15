@@ -22,26 +22,15 @@
     <section id="main">
       <header>
         <button id="menu" type="button" aria-label="Conversazioni" (click)="drawer.set(true)">☰</button>
-        <select #picker aria-label="Modello" (change)="pickModel(picker.value)">
-          @for (group of modelGroups(); track group.id) {
-            <optgroup [label]="group.name">
-              @for (name of group.models; track name) {
-                <option [value]="group.id + ':' + name" [selected]="group.id + ':' + name === model()">{{ name }}</option>
-              }
-            </optgroup>
-          } @empty {
-            <option value="">{{ loading() ? 'Cerco i modelli…' : 'Nessun modello disponibile' }}</option>
-          }
-        </select>
-        <button type="button" aria-label="Aggiorna stato dei motori" title="Aggiorna" [disabled]="loading()" (click)="refresh()">↻</button>
+        <button id="model" type="button" [attr.aria-expanded]="choosing()" [disabled]="!!chats.runningId()"
+                (click)="choosing.set(!choosing() || !model())">{{ modelLabel() || 'Scegli il modello' }}</button>
       </header>
-      <ul id="engines" aria-label="Stato dei motori">
-        @if (problem(); as text) { <li>{{ text }}</li> }
-        @for (engine of engines(); track engine.id) {
-          <li [class.on]="engine.online">{{ engine.name }}{{ engine.error ? ': ' + engine.error : '' }}</li>
-        }
-      </ul>
+      @if (problem(); as text) { <p id="problem" class="error" role="alert">{{ text }}</p> }
 
+      @if (choosing()) {
+        <app-picker [engines]="engines()" [searching]="loading()" [current]="model()"
+                    (chosen)="pickModel($event)" (refresh)="refresh()" />
+      } @else {
       <div #scroller id="messages" (scroll)="onScroll()">
         @for (message of chats.messages(); track $index; let last = $last) {
           <app-message [message]="message" [last]="last" [live]="last && chats.runningId() === chats.currentId()"
@@ -49,7 +38,7 @@
         } @empty {
           <div class="empty">
             <h2>Di cosa parliamo?</h2>
-            <p>Scegli un modello in alto e scrivi. Le risposte arrivano dalla tua IA locale.</p>
+            <p>Scrivi un messaggio. Per cambiare modello tocca il nome in alto. Le risposte arrivano dalla tua IA locale.</p>
           </div>
         }
       </div>
@@ -59,6 +48,7 @@
                   (input)="resize()" (keydown.enter)="onEnter($event)"></textarea>
         <button id="send" class="primary" type="submit">{{ chats.runningId() ? 'Ferma' : 'Invia' }}</button>
       </form>
+      }
     </section>
   </div>
 }

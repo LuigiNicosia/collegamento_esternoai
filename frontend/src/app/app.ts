@@ -3,11 +3,12 @@ import { Chat, Chats } from './chats';
 import { Engine, Gateway, GatewayError } from './gateway';
 import { Login } from './login';
 import { MessageView } from './message';
+import { Picker, readyModel, split } from './picker';
 import { clearAll, load, save } from './storage';
 
 @Component({
   selector: 'app-root',
-  imports: [Login, MessageView],
+  imports: [Login, MessageView, Picker],
   templateUrl: './app.html',
 })
 export class App {
@@ -20,15 +21,15 @@ export class App {
   protected readonly drawer = signal(false);
   private readonly wanted = signal(load('model', ''));
 
-  protected readonly modelGroups = computed(() =>
-    this.engines()
-      .map((e) => ({ ...e, models: e.models.filter((m) => !m.toLowerCase().includes('embed')) }))
-      .filter((e) => e.models.length),
-  );
-  /** Il modello scelto, o il primo disponibile se quello non c'è. */
-  protected readonly model = computed(() => {
-    const all = this.modelGroups().flatMap((g) => g.models.map((m) => `${g.id}:${m}`));
-    return all.includes(this.wanted()) ? this.wanted() : (all[0] ?? '');
+  /** Ad ogni apertura si sceglie il modello, o si conferma quello già caricato. */
+  protected readonly choosing = signal(true);
+
+  protected readonly model = computed(() => readyModel(this.engines(), this.wanted()));
+  protected readonly modelLabel = computed(() => {
+    const [engineId, model] = split(this.model());
+    const engine = this.engines().find((e) => e.id === engineId);
+    if (!engine) return '';
+    return `${engine.name}: ${engine.catalog.find((m) => m.id === model)?.name ?? model}`;
   });
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -61,15 +62,18 @@ export class App {
     }
   }
 
-  protected pickModel(id: string): void {
+  protected async pickModel(id: string): Promise<void> {
     this.wanted.set(id);
     save('model', id);
+    await this.refresh();
+    if (this.model()) this.choosing.set(false);
   }
 
   protected open(id: string | null): void {
     this.following = true;
     this.chats.currentId.set(id);
     this.drawer.set(false);
+    if (this.model()) this.choosing.set(false);
     if (!id) this.input()?.nativeElement.focus();
   }
 
@@ -82,7 +86,7 @@ export class App {
     const text = input.value.trim();
     if (!text || this.chats.runningId()) return;
     if (!this.model()) {
-      this.problem.set('Nessun modello disponibile: avvia un motore e premi ↻.');
+      this.choosing.set(true);
       return;
     }
     input.value = '';

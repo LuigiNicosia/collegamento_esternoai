@@ -13,6 +13,8 @@ from pathlib import Path
 DEFAULT_CONFIG = {
     "host": "127.0.0.1",
     "port": 8787,
+    "tailscale": True,  # aprilo e connettilo all'avvio
+    "open_browser": True,  # apri la chat su questo computer all'avvio
     "default_engine": "lmstudio",
     "engines": {
         "lmstudio": {"name": "LM Studio", "url": "http://127.0.0.1:1234", "api_key": ""},

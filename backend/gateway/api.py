@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import Config
 from .engines import GENERATION_TIMEOUT, Engines, GatewayError
+from .loading import Loader
 
 WEB = Path(__file__).resolve().parent.parent / "web" / "browser"
 MAX_BODY = 50 * 1024 * 1024
@@ -82,10 +83,12 @@ async def send_unless_disconnected(request: Request, sending):
 
 def create_app(config: Config) -> FastAPI:
     engines = Engines(config)
+    loader = Loader(engines)
 
     @asynccontextmanager
     async def lifespan(_app):
         yield
+        await loader.close()
         await engines.client.aclose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -113,6 +116,16 @@ def create_app(config: Config) -> FastAPI:
             "default_engine": config.get().get("default_engine"),
             "engines": await engines.status(),
         }
+
+    @app.get("/api/load", dependencies=[Depends(require_key)])
+    async def load_state():
+        return loader.state
+
+    @app.post("/api/load", status_code=202, dependencies=[Depends(require_key)])
+    async def load_model(request: Request):
+        """Risponde subito: l'avanzamento si legge con GET /api/load."""
+        body = await read_json(request)
+        return loader.request(body.get("engine"), body.get("model"))
 
     @app.get("/v1/models", dependencies=[Depends(require_key)])
     async def models():
